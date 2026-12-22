@@ -4,4 +4,4 @@ The website reads the current release from GitHub's API at runtime:
 
 `https://api.github.com/repos/agenasumisosiru/New-Bloxd.io-Chat-Translator/releases/latest`
 
-The current release is `v1.4.0`.
+The current release is `ver1.5`.

@@ -1,0 +1,59 @@
+name: Update latest release record
+
+on:
+  release:
+    types: [published]
+
+permissions:
+  contents: write
+
+jobs:
+  update-latest-release:
+    if: github.event.release.prerelease == false
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+
+      - name: Update latest release record
+        env:
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+        run: |
+          python3 - <<'PY'
+          import os
+          import re
+          from pathlib import Path
+
+          tag = os.environ["RELEASE_TAG"].strip()
+          if not tag:
+              raise SystemExit("Release tag is empty")
+
+          path = Path("LATEST_RELEASE.md")
+          content = path.read_text()
+          updated, count = re.subn(
+              r"(?m)^The current release is `[^`\r\n]*`\.$",
+              f"The current release is `{tag}`.",
+              content,
+          )
+          if count != 1:
+              raise SystemExit(f"Expected one release line, found {count}")
+
+          path.write_text(updated)
+          PY
+
+      - name: Commit latest release record
+        env:
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+        run: |
+          if git diff --quiet -- LATEST_RELEASE.md; then
+            echo "LATEST_RELEASE.md is already up to date"
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add LATEST_RELEASE.md
+          git commit -m "Update latest release record to ${RELEASE_TAG}"
+          git push origin "HEAD:${DEFAULT_BRANCH}"
